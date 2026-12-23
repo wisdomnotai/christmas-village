@@ -51,3 +51,18 @@ renderer.setAnimationLoop((ms) => {
 
   renderer.render(scene, camera);
 });
+
+// with the other imports
+import { createAudio } from './audio.js';
+
+// below the imports
+const audio = createAudio();
+
+// first lines inside the pointerdown listener
+audio.unlock();
+
+// inside the Santa "if", after taps++
+audio.hoHoHo();
+
+// inside the animation loop
+if (children.userData.singing) audio.playSong();
