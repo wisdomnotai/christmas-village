@@ -6,10 +6,12 @@ import { createVillage } from './world/house.js';
 import { createSnow } from './world/snow.js';
 import { createSanta } from './characters/santa.js';
 import { createChildren } from './characters/children.js';
+import { createBody } from './characters/body.js';
 import { createAudio } from './audio.js';
 import { createWalk } from './walk.js';
 import { createShare } from './share.js';
 
+// ---------- Setup ----------
 const { scene, camera, renderer, updateSky } = createScene();
 const audio = createAudio();
 
@@ -20,19 +22,22 @@ function fitScreen() {
 fitScreen();
 window.addEventListener('resize', fitScreen);
 
+// ---------- World and characters ----------
 const tree = createTree();
 const village = createVillage();
 const snow = createSnow();
 const santa = createSanta();
 const children = createChildren();
 scene.add(createGround(), tree, village, snow, santa, children);
+const updateBody = createBody(scene, camera);
 
 const presents = tree.children.filter((child) => child.isGroup);
 presents.forEach((present) => (present.position.z = 9));
 
+// ---------- On-screen text ----------
 function makeText(position) {
   const el = document.createElement('div');
-  el.style.cssText = `position:fixed;${position};left:20px;right:20px;text-align:center;color:white;font:18px sans-serif;text-shadow:0 2px 6px black;pointer-events:none`;
+  el.style.cssText = `position:fixed;${position};left:20px;right:20px;text-align:center;color:white;font:18px system-ui,sans-serif;text-shadow:0 2px 6px black;pointer-events:none`;
   document.body.appendChild(el);
   return el;
 }
@@ -49,6 +54,13 @@ const messages = [
 ];
 let toastTimer;
 
+function showMessage(text) {
+  toast.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toast.textContent = ''), 4000);
+}
+
+// ---------- Controls ----------
 const walk = createWalk(camera, renderer.domElement, audio.step, () => {
   hint.textContent = 'Tap the presents and Santa!';
   children.userData.start();
@@ -56,16 +68,26 @@ const walk = createWalk(camera, renderer.domElement, audio.step, () => {
 
 const share = createShare(() => audio.unlock());
 
+// ---------- Tapping ----------
 const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
 let taps = 0;
 let last = 0;
+let press = null;
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   audio.unlock();
-  const pointer = new THREE.Vector2(
-    (e.clientX / window.innerWidth) * 2 - 1,
-    -(e.clientY / window.innerHeight) * 2 + 1
-  );
+  press = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  audio.unlock();
+  if (!press || press.id !== e.pointerId) return;
+  const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+  press = null;
+  if (moved > 10) return; // that was a drag, not a tap
+
+  pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
 
   if (raycaster.intersectObject(santa, true).length) {
@@ -78,15 +100,13 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   presents.forEach((present, i) => {
     if (!raycaster.intersectObject(present, true).length) return;
     present.userData.openedAt = last;
-    toast.textContent = messages[i];
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast.textContent = ''), 4000);
+    showMessage(messages[i]);
   });
 });
-window.addEventListener('pointerup', audio.unlock);
 
-// Fireworks
+// ---------- Fireworks ----------
 const fireworks = [];
+
 function launchFirework() {
   const count = 120;
   const geometry = new THREE.BufferGeometry();
@@ -96,7 +116,10 @@ function launchFirework() {
     new THREE.PointsMaterial({ color: new THREE.Color().setHSL(Math.random(), 1, 0.65), size: 0.3, transparent: true, fog: false })
   );
   points.position.set((Math.random() - 0.5) * 18, 9 + Math.random() * 6, -10);
-  const speeds = Array.from({ length: count }, () => new THREE.Vector3().randomDirection().multiplyScalar(2 + Math.random() * 3));
+  points.frustumCulled = false; // the sparks travel far from where they start
+  const speeds = Array.from({ length: count }, () =>
+    new THREE.Vector3().randomDirection().multiplyScalar(2 + Math.random() * 3)
+  );
   scene.add(points);
   fireworks.push({ points, speeds, age: 0 });
 }
@@ -112,6 +135,7 @@ function updateFireworks(delta) {
     });
     pos.needsUpdate = true;
     f.points.material.opacity = Math.max(0, 1 - f.age / 2);
+
     if (f.age > 2) {
       scene.remove(f.points);
       f.points.geometry.dispose();
@@ -121,6 +145,7 @@ function updateFireworks(delta) {
   }
 }
 
+// ---------- Game loop ----------
 let singingSince = null;
 let finaleShown = false;
 let nextFirework = 0;
@@ -131,6 +156,7 @@ renderer.setAnimationLoop((ms) => {
   last = time;
 
   walk(delta);
+  updateBody();
   updateSky(time);
   tree.userData.update(time);
   village.userData.update(time);
@@ -147,6 +173,7 @@ renderer.setAnimationLoop((ms) => {
   if (children.userData.singing) {
     audio.playSong();
     if (singingSince === null) singingSince = time;
+
     if (!finaleShown && time - singingSince > 10) {
       finaleShown = true;
       hint.remove();
