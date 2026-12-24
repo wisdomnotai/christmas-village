@@ -38,8 +38,12 @@ body > div:not([class]), body > a { font-family: Fredoka, system-ui, sans-serif 
 .xm-grid .xm-btn[aria-pressed="true"] { background: #e0394a; outline: 3px solid #ffd76a; }
 .xm-float { position: fixed; z-index: 19; right: 16px; bottom: 100px; padding: 0 20px;
   animation: xm-pulse 1.6s infinite; }
+.xm-tip { position: fixed; z-index: 10; top: 90px; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 88vw; padding: 12px 20px; border-radius: 999px;
+  background: #ffd76a; color: #2a1438; text-align: center; pointer-events: none;
+  font: 600 16px Fredoka, system-ui, sans-serif; animation: xm-pulse 1.6s infinite; }
 @keyframes xm-in { from { opacity: 0; scale: 0.8; } }
-@keyframes xm-pulse { 50% { scale: 1.08; } }
+@keyframes xm-pulse { 50% { scale: 1.06; } }
 `;
 
 export function createShare(onOpen) {
@@ -53,7 +57,6 @@ export function createShare(onOpen) {
   const from = clean(params.get('from'));
   const note = clean(params.get('note'), 120);
   const gift = Object.hasOwn(GIFTS, params.get('gift')) ? GIFTS[params.get('gift')] : null;
-const sendLabel = 'Surprise someone else';
 
   function make(tag, text, className, parent) {
     const el = document.createElement(tag);
@@ -73,20 +76,20 @@ const sendLabel = 'Surprise someone else';
 
   let form = null;
   let card = null;
+  let tip = null;
 
   function showForm() {
     card?.remove();
-    if (to && to !== 'friend') sender.value = to; 
+    if (form?.isConnected) return; // already open
+    form = make('div', '', 'xm xm-center', document.body);
+
     make('h2', 'Spread the Christmas magic', '', form);
     const sender = make('input', '', '', form);
     sender.placeholder = 'Your name, Santa’s helper';
     const receiver = make('input', '', '', form);
     receiver.placeholder = 'Who deserves a surprise?';
     sender.maxLength = receiver.maxLength = 30;
-    if (from) {
-      sender.value = to;
-      receiver.value = from;
-    }
+    if (to && to !== 'friend') sender.value = to;
 
     make('p', 'Pop something under their tree', '', form);
     const grid = make('div', '', 'xm-grid', form);
@@ -134,11 +137,11 @@ const sendLabel = 'Surprise someone else';
   }
 
   function showCard() {
-    if (card || form) return; // only pop up once
+    if (card || form?.isConnected) return; // only pop up once
     card = make('div', '', 'xm xm-bottom', document.body);
     make('h2', to ? `${to}, pass the joy on!` : 'Pass the joy on!', '', card);
     make('p', 'Someone out there needs a little snow and a lot of love today.', '', card);
-    button(ICONS.gift, sendLabel, '', card, showForm);
+    button(ICONS.gift, 'Surprise someone else', '', card, showForm);
     button(ICONS.close, 'Let me play a bit more', 'xm-plain', card, () => card.remove());
   }
 
@@ -150,13 +153,16 @@ const sendLabel = 'Surprise someone else';
   button(ICONS.gift, 'Let me in!', '', intro, () => {
     intro.remove();
     onOpen();
-button(ICONS.share, 'Share the joy', 'xm-float', document.body, showForm);    setTimeout(showCard, 8000);
+    tip = make('div', 'Walk ahead and tap a present box to open it!', 'xm-tip', document.body);
+    button(ICONS.share, 'Share the joy', 'xm-float', document.body, showForm);
+    setTimeout(showCard, 8000);
   });
 
   let giftShown = false;
 
   return {
     showGift() {
+      tip?.remove(); // they found the boxes
       if (!gift || giftShown) return false;
       giftShown = true;
       const box = make('div', '', 'xm xm-center', document.body);
