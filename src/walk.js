@@ -1,3 +1,5 @@
+import { blocked } from './world/house.js';
+
 const ICONS = {
   up: '<path d="M6 15l6-6 6 6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
@@ -28,7 +30,7 @@ export function createWalk(camera, element, onStep, onArrive, audio) {
   camera.rotation.order = 'YXZ';
   element.style.touchAction = 'none';
 
-  // Movement buttons (left thumb)
+  // Movement buttons
   function hold(button, set) {
     button.addEventListener('pointerdown', () => { audio.unlock(); set(true); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) =>
@@ -46,7 +48,7 @@ export function createWalk(camera, element, onStep, onArrive, audio) {
     mute.innerHTML = svg(audio.toggleMute() ? 'muted' : 'sound');
   };
 
-  // Drag anywhere else to look around
+  // Drag to look around
   element.addEventListener('pointerdown', (e) => (drag = { id: e.pointerId, x: e.clientX, y: e.clientY }));
   window.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -77,9 +79,11 @@ export function createWalk(camera, element, onStep, onArrive, audio) {
     let bob = 0;
     if (move) {
       const distance = move * delta * 3.5;
-      const nextX = Math.max(-7, Math.min(7, x - Math.sin(yaw) * distance));
-      const nextZ = Math.max(-1, Math.min(24, z - Math.cos(yaw) * distance));
-      if (Math.hypot(nextX, nextZ + 6) > 5) { x = nextX; z = nextZ; } // don't walk into the tree
+      const nextX = x - Math.sin(yaw) * distance;
+      const nextZ = z - Math.cos(yaw) * distance;
+      // Checking each direction separately lets you slide along walls
+      if (!blocked(nextX, z)) x = nextX;
+      if (!blocked(x, nextZ)) z = nextZ;
 
       walked += delta * 3.5;
       bob = Math.sin(walked * 4) * 0.07;
