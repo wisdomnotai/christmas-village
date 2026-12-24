@@ -10,6 +10,7 @@ import { createBody } from './characters/body.js';
 import { createAudio } from './audio.js';
 import { createWalk } from './walk.js';
 import { createShare } from './share.js';
+import { createBoxes } from './gifts.js';
 
 // ---------- Setup ----------
 const { scene, camera, renderer, updateSky } = createScene();
@@ -33,6 +34,7 @@ const updateBody = createBody(scene, camera);
 
 const presents = tree.children.filter((child) => child.isGroup);
 presents.forEach((present) => (present.position.z = 9));
+const boxes = createBoxes(presents);
 
 // ---------- On-screen text ----------
 function makeText(position) {
@@ -85,7 +87,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!press || press.id !== e.pointerId) return;
   const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
   press = null;
-  if (moved > 10) return; // that was a drag, not a tap
+  if (moved > 10) return; // a drag, not a tap
 
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
@@ -100,7 +102,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   presents.forEach((present, i) => {
     if (!raycaster.intersectObject(present, true).length) return;
     present.userData.openedAt = last;
-    showMessage(messages[i]);
+    boxes.open(present);
+    if (!share.showGift()) showMessage(messages[i]);
   });
 });
 
@@ -116,7 +119,7 @@ function launchFirework() {
     new THREE.PointsMaterial({ color: new THREE.Color().setHSL(Math.random(), 1, 0.65), size: 0.3, transparent: true, fog: false })
   );
   points.position.set((Math.random() - 0.5) * 18, 9 + Math.random() * 6, -10);
-  points.frustumCulled = false; // the sparks travel far from where they start
+  points.frustumCulled = false;
   const speeds = Array.from({ length: count }, () =>
     new THREE.Vector3().randomDirection().multiplyScalar(2 + Math.random() * 3)
   );
@@ -163,11 +166,11 @@ renderer.setAnimationLoop((ms) => {
   snow.userData.update(time);
   santa.userData.update(time);
   children.userData.update(time);
+  boxes.update(delta);
 
   presents.forEach((present) => {
     const t = time - (present.userData.openedAt ?? -10);
     present.position.y = 0.4 + (t < 1 ? Math.sin(t * Math.PI) * 1.2 : 0);
-    if (t < 1) present.rotation.y += delta * 8;
   });
 
   if (children.userData.singing) {
