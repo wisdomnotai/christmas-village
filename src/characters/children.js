@@ -35,7 +35,7 @@ function createChild(color, skin) {
 
 export function createChildren() {
   const group = new THREE.Group();
-  const door = new THREE.Vector3(8.9, 0, 7.6);
+const door = new THREE.Vector3(8, 0, 6.4);
   const looks = [
     ['#c8323c', '#8d5a3b'], ['#2e8b57', '#f2b99a'], ['#3b6fd8', '#6b4029'],
     ['#8a4fd1', '#c68863'], ['#e08a1e', '#7a4a30'],

@@ -112,6 +112,12 @@ export function createAudio() {
       if (!ctx) return;
       [0, 0.3, 0.6].forEach((d) => tone(master, 150, ctx.currentTime + d, 0.22, 'sawtooth', 0.25));
     },
+    cheer() {
+  if (!ctx) return;
+  for (let i = 0; i < 25; i++) {
+    hiss(master, ctx.currentTime + Math.random() * 1.5, 0.08, 1500 + Math.random() * 1500, 0.2);
+  }
+},
     step() {
       if (ctx) hiss(master, ctx.currentTime, 0.15, 900, 0.4);
     },

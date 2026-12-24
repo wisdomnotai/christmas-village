@@ -6,6 +6,7 @@ import { createVillage } from './world/house.js';
 import { createSnow } from './world/snow.js';
 import { createSanta } from './characters/santa.js';
 import { createChildren } from './characters/children.js';
+import { createCrowd } from './characters/crowd.js';
 import { createBody } from './characters/body.js';
 import { createAudio } from './audio.js';
 import { createWalk } from './walk.js';
@@ -29,7 +30,8 @@ const village = createVillage();
 const snow = createSnow();
 const santa = createSanta();
 const children = createChildren();
-scene.add(createGround(), tree, village, snow, santa, children);
+const crowd = createCrowd();
+scene.add(createGround(), tree, village, snow, santa, children, crowd);
 const updateBody = createBody(scene, camera);
 
 const presents = tree.children.filter((child) => child.isGroup);
@@ -63,12 +65,22 @@ function showMessage(text) {
 }
 
 // ---------- Controls ----------
+let arrived = false;
+let started = false;
+
 const walk = createWalk(camera, renderer.domElement, audio.step, () => {
+  arrived = true;
   hint.textContent = 'Tap the presents and Santa!';
-  children.userData.start();
 }, audio);
 
-const share = createShare(() => audio.unlock());
+// The party begins when the visitor opens the surprise
+const share = createShare(() => {
+  audio.unlock();
+  audio.playSong();
+  children.userData.start();
+  crowd.userData.start();
+  started = true;
+});
 
 // ---------- Tapping ----------
 const raycaster = new THREE.Raycaster();
@@ -152,6 +164,7 @@ function updateFireworks(delta) {
 let singingSince = null;
 let finaleShown = false;
 let nextFirework = 0;
+let nextCheer = 0;
 
 renderer.setAnimationLoop((ms) => {
   const time = ms / 1000;
@@ -166,6 +179,7 @@ renderer.setAnimationLoop((ms) => {
   snow.userData.update(time);
   santa.userData.update(time);
   children.userData.update(time);
+  crowd.userData.update(time, delta);
   boxes.update(delta);
 
   presents.forEach((present) => {
@@ -173,8 +187,13 @@ renderer.setAnimationLoop((ms) => {
     present.position.y = 0.4 + (t < 1 ? Math.sin(t * Math.PI) * 1.2 : 0);
   });
 
-  if (children.userData.singing) {
-    audio.playSong();
+  if (started && time > nextCheer) {
+    if (nextCheer) audio.cheer();
+    nextCheer = time + 7;
+  }
+
+  // The finale waits until the visitor has reached the singers
+  if (arrived && children.userData.singing) {
     if (singingSince === null) singingSince = time;
 
     if (!finaleShown && time - singingSince > 10) {
