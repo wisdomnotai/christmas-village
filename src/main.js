@@ -13,11 +13,12 @@ import { createShare } from './share.js';
 const { scene, camera, renderer, updateSky } = createScene();
 const audio = createAudio();
 
-// Wider view on tall phone screens
-if (window.innerHeight > window.innerWidth) {
-  camera.fov = 72;
+function fitScreen() {
+  camera.fov = window.innerHeight > window.innerWidth ? 72 : 60;
   camera.updateProjectionMatrix();
 }
+fitScreen();
+window.addEventListener('resize', fitScreen);
 
 const tree = createTree();
 const village = createVillage();
@@ -26,11 +27,9 @@ const santa = createSanta();
 const children = createChildren();
 scene.add(createGround(), tree, village, snow, santa, children);
 
-// The presents are the groups inside the tree. Move them in front of the singers.
 const presents = tree.children.filter((child) => child.isGroup);
 presents.forEach((present) => (present.position.z = 9));
 
-// On-screen text
 function makeText(position) {
   const el = document.createElement('div');
   el.style.cssText = `position:fixed;${position};left:20px;right:20px;text-align:center;color:white;font:18px sans-serif;text-shadow:0 2px 6px black;pointer-events:none`;
@@ -38,31 +37,31 @@ function makeText(position) {
   return el;
 }
 const hint = makeText('bottom:40px');
-const toast = makeText('top:40px');
-hint.textContent = 'Hold to walk • Drag to look';
+const toast = makeText('top:90px');
+hint.textContent = 'Use the arrows to walk. Drag to look.';
 
 const name = (new URLSearchParams(window.location.search).get('to') || 'friend').slice(0, 30);
 const messages = [
-  `${name}, may your home be full of laughter this Christmas 🎄`,
-  'You are someone’s favourite gift 🎁',
-  'May the new year bring you good news and open doors ✨',
-  'Eat well, rest well and enjoy your people ❤️',
+  `${name}, may your home be full of laughter this Christmas.`,
+  'You are someone’s favourite gift.',
+  'May the new year bring you good news and open doors.',
+  'Eat well, rest well and enjoy your people.',
 ];
 let toastTimer;
 
 const walk = createWalk(camera, renderer.domElement, audio.step, () => {
-  hint.textContent = 'Tap the presents and Santa! 🎅';
+  hint.textContent = 'Tap the presents and Santa!';
   children.userData.start();
-});
+}, audio);
 
 const share = createShare(() => audio.unlock());
 
 const raycaster = new THREE.Raycaster();
 let taps = 0;
+let last = 0;
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
   audio.unlock();
-
   const pointer = new THREE.Vector2(
     (e.clientX / window.innerWidth) * 2 - 1,
     -(e.clientY / window.innerHeight) * 2 + 1
@@ -84,8 +83,6 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
     toastTimer = setTimeout(() => (toast.textContent = ''), 4000);
   });
 });
-
-// iPhones often only allow sound once the finger lifts
 window.addEventListener('pointerup', audio.unlock);
 
 // Fireworks
@@ -110,12 +107,11 @@ function updateFireworks(delta) {
     f.age += delta;
     const pos = f.points.geometry.attributes.position;
     f.speeds.forEach((v, j) => {
-      v.y -= 2 * delta; // gravity
+      v.y -= 2 * delta;
       pos.setXYZ(j, pos.getX(j) + v.x * delta, pos.getY(j) + v.y * delta, pos.getZ(j) + v.z * delta);
     });
     pos.needsUpdate = true;
     f.points.material.opacity = Math.max(0, 1 - f.age / 2);
-
     if (f.age > 2) {
       scene.remove(f.points);
       f.points.geometry.dispose();
@@ -125,7 +121,6 @@ function updateFireworks(delta) {
   }
 }
 
-let last = 0;
 let singingSince = null;
 let finaleShown = false;
 let nextFirework = 0;
@@ -143,7 +138,6 @@ renderer.setAnimationLoop((ms) => {
   santa.userData.update(time);
   children.userData.update(time);
 
-  // A tapped present jumps and spins
   presents.forEach((present) => {
     const t = time - (present.userData.openedAt ?? -10);
     present.position.y = 0.4 + (t < 1 ? Math.sin(t * Math.PI) * 1.2 : 0);
@@ -153,7 +147,6 @@ renderer.setAnimationLoop((ms) => {
   if (children.userData.singing) {
     audio.playSong();
     if (singingSince === null) singingSince = time;
-
     if (!finaleShown && time - singingSince > 10) {
       finaleShown = true;
       hint.remove();
