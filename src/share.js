@@ -53,7 +53,7 @@ export function createShare(onOpen) {
   const from = clean(params.get('from'));
   const note = clean(params.get('note'), 120);
   const gift = Object.hasOwn(GIFTS, params.get('gift')) ? GIFTS[params.get('gift')] : null;
-  const sendLabel = from ? `Send one back to ${from}` : 'Make someone smile';
+const sendLabel = 'Surprise someone else';
 
   function make(tag, text, className, parent) {
     const el = document.createElement(tag);
@@ -76,8 +76,7 @@ export function createShare(onOpen) {
 
   function showForm() {
     card?.remove();
-    if (form?.isConnected) return;
-    form = make('div', '', 'xm xm-center', document.body);
+    if (to && to !== 'friend') sender.value = to; 
     make('h2', 'Spread the Christmas magic', '', form);
     const sender = make('input', '', '', form);
     sender.placeholder = 'Your name, Santa’s helper';
@@ -151,8 +150,7 @@ export function createShare(onOpen) {
   button(ICONS.gift, 'Let me in!', '', intro, () => {
     intro.remove();
     onOpen();
-    button(ICONS.share, from ? 'Send one back' : 'Send one', 'xm-float', document.body, showForm);
-    setTimeout(showCard, 8000);
+button(ICONS.share, 'Share the joy', 'xm-float', document.body, showForm);    setTimeout(showCard, 8000);
   });
 
   let giftShown = false;
