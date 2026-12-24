@@ -51,7 +51,7 @@ export function createWalk(camera, element, onStep, onArrive, audio) {
   window.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     yaw += (e.clientX - drag.x) * 0.005;
-    pitch = Math.max(-0.4, Math.min(0.7, pitch + (e.clientY - drag.y) * 0.003));
+    pitch = Math.max(-1.1, Math.min(0.7, pitch + (e.clientY - drag.y) * 0.003));
     drag.x = e.clientX;
     drag.y = e.clientY;
   });
