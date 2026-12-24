@@ -12,25 +12,34 @@ const svg = (path) =>
   `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 
 const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Mountains+of+Christmas:wght@700&display=swap');
+body > div:not([class]), body > a { font-family: Fredoka, system-ui, sans-serif !important; }
 .xm { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); box-sizing: border-box;
   width: min(92vw, 380px); max-height: 80dvh; overflow: auto; padding: 24px;
   display: flex; flex-direction: column; gap: 12px; text-align: center; color: #fff;
-  font-family: system-ui, sans-serif; background: rgba(10, 18, 48, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 24px; }
+  font-family: Fredoka, system-ui, sans-serif; border: 3px solid #ffd76a; border-radius: 28px;
+  background: linear-gradient(160deg, rgba(31, 39, 92, 0.96), rgba(92, 24, 55, 0.96));
+  box-shadow: 0 0 40px rgba(255, 190, 80, 0.35); animation: xm-in 0.5s ease-out; }
 .xm > * { flex-shrink: 0; }
 .xm-center { top: 50%; transform: translate(-50%, -50%); }
 .xm-bottom { bottom: 16px; }
 .xm h1, .xm h2, .xm p { margin: 0; overflow-wrap: anywhere; }
-.xm h1 { font: 30px Georgia, serif; }
-.xm h2 { font: 22px Georgia, serif; }
-.xm input { padding: 14px; font-size: 16px; border: 0; border-radius: 12px; }
-.xm-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px;
-  border: 0; border-radius: 999px; background: #c8323c; color: #fff; font-size: 15px;
-  font-weight: 600; cursor: pointer; }
-.xm-green { background: #1f8f4e; }
-.xm-plain { background: rgba(255, 255, 255, 0.12); }
+.xm h1, .xm h2 { font-family: 'Mountains of Christmas', cursive; color: #ffd76a; line-height: 1.1; }
+.xm h1 { font-size: 40px; }
+.xm h2 { font-size: 30px; }
+.xm input { padding: 14px; font: 16px Fredoka, sans-serif; border: 0; border-radius: 14px; }
+.xm-btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px;
+  border: 0; border-radius: 999px; background: #e0394a; color: #fff; cursor: pointer;
+  font: 600 16px Fredoka, system-ui, sans-serif; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); }
+.xm-btn:active { translate: 0 3px; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
+.xm-green { background: #1f9d55; }
+.xm-plain { background: rgba(255, 255, 255, 0.14); }
 .xm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.xm-grid .xm-btn[aria-pressed="true"] { background: #c8323c; }
+.xm-grid .xm-btn[aria-pressed="true"] { background: #e0394a; outline: 3px solid #ffd76a; }
+.xm-float { position: fixed; z-index: 19; right: 16px; bottom: 100px; padding: 0 20px;
+  animation: xm-pulse 1.6s infinite; }
+@keyframes xm-in { from { opacity: 0; scale: 0.8; } }
+@keyframes xm-pulse { 50% { scale: 1.08; } }
 `;
 
 export function createShare(onOpen) {
@@ -44,6 +53,7 @@ export function createShare(onOpen) {
   const from = clean(params.get('from'));
   const note = clean(params.get('note'), 120);
   const gift = Object.hasOwn(GIFTS, params.get('gift')) ? GIFTS[params.get('gift')] : null;
+  const sendLabel = from ? `Send one back to ${from}` : 'Make someone smile';
 
   function make(tag, text, className, parent) {
     const el = document.createElement(tag);
@@ -61,25 +71,26 @@ export function createShare(onOpen) {
     return el;
   }
 
-  const intro = make('div', '', 'xm xm-center', document.body);
-  make('h1', to ? `Merry Christmas, ${to}!` : 'Merry Christmas!', '', intro);
-  make('p', from ? `${from} sent you a little Christmas surprise.` : 'A little Christmas surprise for you.', '', intro);
-  button(ICONS.gift, 'Open your surprise', '', intro, () => {
-    intro.remove();
-    onOpen();
-  });
+  let form = null;
+  let card = null;
 
   function showForm() {
-    const box = make('div', '', 'xm xm-center', document.body);
-    make('h2', 'Send your own surprise', '', box);
-    const sender = make('input', '', '', box);
-    sender.placeholder = 'Your name';
-    const receiver = make('input', '', '', box);
-    receiver.placeholder = 'Their name';
+    card?.remove();
+    if (form?.isConnected) return;
+    form = make('div', '', 'xm xm-center', document.body);
+    make('h2', 'Spread the Christmas magic', '', form);
+    const sender = make('input', '', '', form);
+    sender.placeholder = 'Your name, Santa’s helper';
+    const receiver = make('input', '', '', form);
+    receiver.placeholder = 'Who deserves a surprise?';
     sender.maxLength = receiver.maxLength = 30;
+    if (from) {
+      sender.value = to;
+      receiver.value = from;
+    }
 
-    make('p', 'Choose their gift', '', box);
-    const grid = make('div', '', 'xm-grid', box);
+    make('p', 'Pop something under their tree', '', form);
+    const grid = make('div', '', 'xm-grid', form);
     let chosen = 'card';
     Object.entries(GIFTS).forEach(([key, item]) => {
       const option = button(item.icon, item.label, 'xm-plain', grid, () => {
@@ -89,63 +100,73 @@ export function createShare(onOpen) {
       option.setAttribute('aria-pressed', key === chosen);
     });
 
-    const card = make('input', '', '', box);
-    card.placeholder = 'Write a short note (optional)';
-    card.maxLength = 120;
+    const words = make('input', '', '', form);
+    words.placeholder = 'Whisper something sweet (optional)';
+    words.maxLength = 120;
 
-    const message = 'I made you a little Christmas surprise. Open it here:';
     function getLink() {
       const url = new URL(window.location.origin + window.location.pathname);
       url.searchParams.set('from', clean(sender.value) || 'A friend');
       url.searchParams.set('to', clean(receiver.value) || 'friend');
       url.searchParams.set('gift', chosen);
-      if (card.value.trim()) url.searchParams.set('note', clean(card.value, 120));
+      if (words.value.trim()) url.searchParams.set('note', clean(words.value, 120));
       return url.toString();
     }
+    const getMessage = () =>
+      `${clean(receiver.value) || 'Hey you'}, there’s a present waiting for you in my snowy village. Open it before Santa eats all the cake:`;
 
-    button(ICONS.chat, 'Send on WhatsApp', 'xm-green', box, () => {
-      window.open(`https://wa.me/?text=${encodeURIComponent(`${message} ${getLink()}`)}`, '_blank');
+    button(ICONS.chat, 'Deliver on WhatsApp', 'xm-green', form, () => {
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${getMessage()} ${getLink()}`)}`, '_blank');
     });
     if (navigator.share) {
-      button(ICONS.share, 'Share', '', box, () =>
-        navigator.share({ text: message, url: getLink() }).catch(() => {})
+      button(ICONS.share, 'Send by sleigh (more apps)', '', form, () =>
+        navigator.share({ text: getMessage(), url: getLink() }).catch(() => {})
       );
     }
-    button(ICONS.link, 'Copy link', 'xm-plain', box, async (label) => {
+    button(ICONS.link, 'Copy my magic link', 'xm-plain', form, async (label) => {
       try {
         await navigator.clipboard.writeText(getLink());
-        label.textContent = 'Copied';
+        label.textContent = 'Copied! Now go surprise them';
       } catch {
         window.prompt('Copy this link:', getLink());
       }
     });
-    button(ICONS.close, 'Close', 'xm-plain', box, () => box.remove());
+    button(ICONS.close, 'Back to the village', 'xm-plain', form, () => form.remove());
   }
+
+  function showCard() {
+    if (card || form) return; // only pop up once
+    card = make('div', '', 'xm xm-bottom', document.body);
+    make('h2', to ? `${to}, pass the joy on!` : 'Pass the joy on!', '', card);
+    make('p', 'Someone out there needs a little snow and a lot of love today.', '', card);
+    button(ICONS.gift, sendLabel, '', card, showForm);
+    button(ICONS.close, 'Let me play a bit more', 'xm-plain', card, () => card.remove());
+  }
+
+  const intro = make('div', '', 'xm xm-center', document.body);
+  make('h1', to ? `Psst, ${to}!` : 'Psst, you!', '', intro);
+  make('p', from
+    ? `${from} hid a Christmas surprise for you in a snowy village.`
+    : 'A snowy village has been waiting up for you.', '', intro);
+  button(ICONS.gift, 'Let me in!', '', intro, () => {
+    intro.remove();
+    onOpen();
+    button(ICONS.share, from ? 'Send one back' : 'Send one', 'xm-float', document.body, showForm);
+    setTimeout(showCard, 8000);
+  });
 
   let giftShown = false;
 
   return {
-    // Returns true if it showed the sender's gift
     showGift() {
       if (!gift || giftShown) return false;
       giftShown = true;
       const box = make('div', '', 'xm xm-center', document.body);
-      make('h2', `${from || 'A friend'} sent you: ${gift.label}`, '', box);
+      make('h2', `Ta-da! ${from || 'A friend'} got you: ${gift.label}`, '', box);
       if (note) make('p', note, '', box);
-      button(ICONS.close, 'Close', 'xm-plain', box, () => box.remove());
+      button(ICONS.close, 'Aww, thank you', '', box, () => box.remove());
       return true;
     },
-    showFinale() {
-      const box = make('div', '', 'xm xm-bottom', document.body);
-      make('h2', to ? `With love to ${to}` : 'With love at Christmas', '', box);
-      button(ICONS.gift, 'Send your own surprise', '', box, () => {
-        box.style.display = 'none';
-        showForm();
-      });
-      button(ICONS.close, 'Keep exploring', 'xm-plain', box, () => (box.style.display = 'none'));
-
-      const again = button(ICONS.share, 'Share', '', document.body, () => (box.style.display = 'flex'));
-      again.style.cssText = 'position:fixed;right:16px;bottom:100px;padding:0 18px;font-family:system-ui';
-    },
+    showFinale: showCard,
   };
 }

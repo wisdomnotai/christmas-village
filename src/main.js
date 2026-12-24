@@ -51,10 +51,10 @@ hint.textContent = 'Use the arrows to walk. Drag to look.';
 
 const name = (new URLSearchParams(window.location.search).get('to') || 'friend').slice(0, 30);
 const messages = [
-  `${name}, may your home be full of laughter this Christmas.`,
-  'You are someone’s favourite gift.',
-  'May the new year bring you good news and open doors.',
-  'Eat well, rest well and enjoy your people.',
+  `${name}, may your jollof be plenty and your wahala be small.`,
+  'Plot twist: you are the gift.',
+  'May your new year arrive with good news and fat alerts.',
+  'Santa checked the list. You’re on the “deserves rest” side.',
 ];
 let toastTimer;
 
